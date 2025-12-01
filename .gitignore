@@ -1,0 +1,44 @@
+# Object files
+*.o
+*.ko
+*.obj
+*.elf
+
+# Executables
+*.exe
+*.out
+*.app
+
+# Libraries
+*.lib
+*.a
+*.so
+*.dylib
+*.dll
+
+# IDE directories and files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+.history/
+
+# Compilation history files
+compile_*.ps1
+Makefile_*
+README_*.md
+
+# Log files
+*.log
+
+# Build directories
+build/
+out/
+
+# Environment files
+.env
+.env.local
+.env.*.local
