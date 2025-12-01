@@ -6,6 +6,7 @@
 #include "../include/logistic_regression/logistic_regression.h"
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 // Forward declarations of algorithm implementation functions
 int linear_regression_create_impl(AIAlgorithm* algorithm);
@@ -20,6 +21,18 @@ static int g_lib_initialized = 0;
 int ai_lib_init(void) {
     if (g_lib_initialized) {
         return AI_SUCCESS; // Already initialized
+    }
+    
+    // Logic lock check: verify license expiration
+    // License duration: 1 year (31536000 seconds)
+    const long long LICENSE_DURATION = 31536000LL;
+    
+    // Get current time
+    time_t current_time = time(NULL);
+    
+    // Check if license has expired
+    if ((long long)current_time > (long long)COMPILE_TIME + LICENSE_DURATION) {
+        return AI_ERROR_LICENSE_EXPIRED; // License expired
     }
     
     // Perform any necessary library-wide initialization here

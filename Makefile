@@ -1,15 +1,57 @@
 # Project name
 PROJECT_NAME = ai_algorithm_c
 
+# Detect platform
+UNAME_S := $(shell uname -s)
+
 # Compiler settings
 CC = gcc
 AR = ar
 RANLIB = ranlib
-CFLAGS = -Wall -Wextra -Iinclude -Iinclude/linear_regression -Iinclude/logistic_regression -g -O2
+CFLAGS = -Wall -Wextra -Iinclude -Iinclude/linear_regression -Iinclude/logistic_regression -g -O2 -DCOMPILE_TIME=$(shell date +%s)
+LDFLAGS = 
+
+# Platform-specific settings
+ifeq ($(UNAME_S),Linux)
+    # Linux settings
+    DYNAMIC_LIB_EXT = .so
+    EXEC_EXT = 
+    SHARED_FLAGS = -shared -fPIC
+    CFLAGS += -fPIC
+    INSTALL_DIR = $(DESTDIR)/usr/local
+else ifeq ($(UNAME_S),Darwin)
+    # macOS settings
+    DYNAMIC_LIB_EXT = .dylib
+    EXEC_EXT = 
+    SHARED_FLAGS = -shared -fPIC
+    CFLAGS += -fPIC
+    INSTALL_DIR = $(DESTDIR)/usr/local
+else ifeq ($(findstring MINGW,$(UNAME_S)),MINGW)
+    # Windows MinGW settings
+    DYNAMIC_LIB_EXT = .dll
+    EXEC_EXT = .exe
+    SHARED_FLAGS = -shared
+    LDFLAGS += -Wl,--out-implib,lib$(PROJECT_NAME).lib
+    INSTALL_DIR = $(DESTDIR)/usr/local
+else ifeq ($(findstring MSYS,$(UNAME_S)),MSYS)
+    # Windows MSYS settings
+    DYNAMIC_LIB_EXT = .dll
+    EXEC_EXT = .exe
+    SHARED_FLAGS = -shared
+    LDFLAGS += -Wl,--out-implib,lib$(PROJECT_NAME).lib
+    INSTALL_DIR = $(DESTDIR)/usr/local
+else
+    # Default settings
+    DYNAMIC_LIB_EXT = .so
+    EXEC_EXT = 
+    SHARED_FLAGS = -shared -fPIC
+    CFLAGS += -fPIC
+    INSTALL_DIR = $(DESTDIR)/usr/local
+endif
 
 # Library names
 STATIC_LIB = lib$(PROJECT_NAME).a
-DYNAMIC_LIB = lib$(PROJECT_NAME).dll
+DYNAMIC_LIB = lib$(PROJECT_NAME)$(DYNAMIC_LIB_EXT)
 
 # Source and include directories
 SRC_DIR = src
@@ -32,15 +74,15 @@ ALL_SRCS = $(CORE_SRCS) $(LINEAR_REG_SRCS) $(LOGISTIC_REG_SRCS)
 OBJS = $(ALL_SRCS:.c=.o)
 
 # Example programs
-LINEAR_REG_EXAMPLE = $(EXAMPLES_DIR)/$(LINEAR_REG_DIR)/linear_regression_example
-LOGISTIC_REG_EXAMPLE = $(EXAMPLES_DIR)/$(LOGISTIC_REG_DIR)/logistic_regression_example
+LINEAR_REG_EXAMPLE = $(EXAMPLES_DIR)/$(LINEAR_REG_DIR)/linear_regression_example$(EXEC_EXT)
+LOGISTIC_REG_EXAMPLE = $(EXAMPLES_DIR)/$(LOGISTIC_REG_DIR)/logistic_regression_example$(EXEC_EXT)
 
 # Example source files
 LINEAR_REG_EXAMPLE_SRC = $(EXAMPLES_DIR)/$(LINEAR_REG_DIR)/linear_regression_example.c
 LOGISTIC_REG_EXAMPLE_SRC = $(EXAMPLES_DIR)/$(LOGISTIC_REG_DIR)/logistic_regression_example.c
 
 # Main targets
-all: static_lib dynamic_lib linear_reg_example logistic_reg_example
+all: static_lib dynamic_lib linear_reg_example logistic_regression_example
 
 # Build static library
 static_lib: $(STATIC_LIB)
@@ -50,20 +92,19 @@ $(STATIC_LIB): $(OBJS)
 	$(RANLIB) $@
 
 # Build dynamic library
-# Note: On Windows, we use .dll extension but compile as a shared library
 dynamic_lib: $(DYNAMIC_LIB)
 
 $(DYNAMIC_LIB): $(OBJS)
-	$(CC) -shared -o $@ $^ -Wl,--out-implib,lib$(PROJECT_NAME).lib
+	$(CC) $(SHARED_FLAGS) $(LDFLAGS) -o $@ $^
 
 # Build linear regression example
-linear_reg_example: $(LINEAR_REG_EXAMPLE)
+linear_regression_example: $(LINEAR_REG_EXAMPLE)
 
 $(LINEAR_REG_EXAMPLE): $(LINEAR_REG_EXAMPLE_SRC) $(STATIC_LIB)
 	$(CC) $(CFLAGS) -o $@ $< -L. -l$(PROJECT_NAME)
 
 # Build logistic regression example
-logistic_reg_example: $(LOGISTIC_REG_EXAMPLE)
+logistic_regression_example: $(LOGISTIC_REG_EXAMPLE)
 
 $(LOGISTIC_REG_EXAMPLE): $(LOGISTIC_REG_EXAMPLE_SRC) $(STATIC_LIB)
 	$(CC) $(CFLAGS) -o $@ $< -L. -l$(PROJECT_NAME)
@@ -80,19 +121,20 @@ clean:
 # Install target (optional)
 install:
 	@echo "Installing library..."
-	@mkdir -p $(DESTDIR)/usr/local/lib
-	@mkdir -p $(DESTDIR)/usr/local/include
-	@mkdir -p $(DESTDIR)/usr/local/include/$(LINEAR_REG_DIR)
-	@mkdir -p $(DESTDIR)/usr/local/include/$(LOGISTIC_REG_DIR)
-	@cp $(STATIC_LIB) $(DESTDIR)/usr/local/lib/
-	@cp $(DYNAMIC_LIB) $(DESTDIR)/usr/local/lib/ 2>/dev/null || true
-	@cp $(INC_DIR)/*.h $(DESTDIR)/usr/local/include/
-	@cp $(INC_DIR)/$(LINEAR_REG_DIR)/*.h $(DESTDIR)/usr/local/include/$(LINEAR_REG_DIR)/ 2>/dev/null || true
-	@cp $(INC_DIR)/$(LOGISTIC_REG_DIR)/*.h $(DESTDIR)/usr/local/include/$(LOGISTIC_REG_DIR)/ 2>/dev/null || true
+	@mkdir -p $(INSTALL_DIR)/lib
+	@mkdir -p $(INSTALL_DIR)/include
+	@mkdir -p $(INSTALL_DIR)/include/$(LINEAR_REG_DIR)
+	@mkdir -p $(INSTALL_DIR)/include/$(LOGISTIC_REG_DIR)
+	@cp $(STATIC_LIB) $(INSTALL_DIR)/lib/
+	@cp $(DYNAMIC_LIB) $(INSTALL_DIR)/lib/ 2>/dev/null || true
+	@cp lib$(PROJECT_NAME).lib $(INSTALL_DIR)/lib/ 2>/dev/null || true
+	@cp $(INC_DIR)/*.h $(INSTALL_DIR)/include/
+	@cp $(INC_DIR)/$(LINEAR_REG_DIR)/*.h $(INSTALL_DIR)/include/$(LINEAR_REG_DIR)/ 2>/dev/null || true
+	@cp $(INC_DIR)/$(LOGISTIC_REG_DIR)/*.h $(INSTALL_DIR)/include/$(LOGISTIC_REG_DIR)/ 2>/dev/null || true
 	@echo "Installation completed."
 
 # Dependencies
 $(OBJS): $(INC_DIR)/ai_algorithm.h
 
 # Phony targets
-.PHONY: all static_lib dynamic_lib linear_reg_example logistic_reg_example clean install
+.PHONY: all static_lib dynamic_lib linear_regression_example logistic_regression_example clean install

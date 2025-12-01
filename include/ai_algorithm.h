@@ -14,6 +14,7 @@
 #define AI_ERROR_NOT_TRAINED          4
 #define AI_ERROR_UNSUPPORTED_TYPE     5
 #define AI_ERROR_FILE_OPERATION       6
+#define AI_ERROR_LICENSE_EXPIRED      7
 
 // Algorithm types
 typedef enum {
